@@ -56,6 +56,17 @@ details{font-size:13px;color:var(--ink2)}summary{cursor:pointer;padding:6px 0}
 .bar small{display:block;font-size:11px;opacity:.7}.bar strong{font-size:22px}
 .bar button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:8px 14px;font-size:14px}
 .empty{color:var(--ink3);font-size:14px;padding:6px 0}
+.f{flex-wrap:wrap}
+.f .tw{display:none;flex-basis:100%;font-size:12px;color:var(--red);background:var(--red-bg);border-radius:8px;padding:5px 8px}
+.f.over .tw{display:block}
+.f.over label{color:var(--red)}
+.f.over input{border-color:var(--red);background:var(--red-bg)}
+.ver{border-radius:10px;padding:12px 14px;margin-bottom:12px;background:var(--acc-bg);color:var(--acc)}
+.ver strong{display:block;font-size:20px;letter-spacing:.02em}
+.ver span{font-size:13px}
+.ver.no{background:var(--red-bg);color:var(--red)}
+.ver ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.bar.no{background:var(--red)}
 @media(min-width:820px){main{grid-template-columns:1fr 1fr;align-items:start;padding-bottom:30px}#res{position:sticky;top:120px}.bar{display:none}}
 </style>
 </head>
@@ -68,7 +79,7 @@ details{font-size:13px;color:var(--ink2)}summary{cursor:pointer;padding:6px 0}
   <section class="card" id="form" aria-label="Análisis"></section>
   <section class="card" id="res" aria-live="polite"></section>
 </main>
-<div class="bar" id="bar"><div><small>Ajuste sobre precio</small><strong id="bt">0,0%</strong></div><div style="text-align:right"><small>Merma humedad</small><strong id="bm" style="font-size:16px">0,0%</strong></div><button onclick="document.getElementById('res').scrollIntoView({behavior:'smooth'})">Ver detalle</button></div>
+<div class="bar" id="bar"><div><small id="bv">Ajuste sobre precio</small><strong id="bt">0,0%</strong></div><div style="text-align:right"><small>Merma humedad</small><strong id="bm" style="font-size:16px">0,0%</strong></div><button onclick="document.getElementById('res').scrollIntoView({behavior:'smooth'})">Ver detalle</button></div>
 <script>// Motor de cálculo — Normas de comercialización (CAC-BCR). Compartido por index.html y por los tests.
 (function (G) {
   const INF = Infinity;
@@ -177,23 +188,19 @@ details{font-size:13px;color:var(--ink2)}summary{cursor:pointer;padding:6px 0}
       id: 'soja', n: 'Soja', norma: 'Norma XVII · Res. SAGPyA 151/08',
       hum: { base: 13.5, tol: 13.5, hf: 13, m: 0.25 },
       fields: [
-        { k: 'me', l: 'Materias extrañas', u: '%' },
-        { k: 'qb', l: 'Quebrados y/o partidos', u: '%' },
-        { k: 'da', l: 'Granos dañados', u: '%' },
-        { k: 'qm', l: 'de los cuales quemados/avería', u: '%' },
-        { k: 've', l: 'Granos verdes', u: '%' },
-        { k: 'ne', l: 'Granos negros', u: '%' },
+        { k: 'me', l: 'Materias extrañas', u: '%', tr: 3 },
+        { k: 'qb', l: 'Quebrados y/o partidos', u: '%', tr: 30 },
+        { k: 'da', l: 'Granos dañados', u: '%', tr: 5 },
+        { k: 'qm', l: 'de los cuales quemados/avería', u: '%', tr: 1 },
+        { k: 've', l: 'Granos verdes', u: '%', tr: 10 },
+        { k: 'ne', l: 'Granos negros', u: '%', tr: 1 },
       ],
       calc(v, out) {
         line(out, 'Materias extrañas (base 1%)', -above(v.me, 1, [[3, 1], [INF, 1.5]]), v.me);
-        if (v.me > 3) out.alerts.push('Materias extrañas superan la tolerancia de recibo (3%).');
         line(out, 'Quebrados (base 20%)', -above(v.qb, 20, [[25, 0.25], [30, 0.5], [INF, 0.75]]), v.qb);
-        if (v.qb > 30) out.alerts.push('Quebrados superan la tolerancia de recibo (30%).');
         line(out, 'Dañados (base 5%)', -above(v.da, 5, [[INF, 1]]), v.da);
         line(out, 'Quemados/avería (base 1%)', -above(v.qm, 1, [[INF, 1]]), v.qm);
         line(out, 'Verdes (base 5%)', -above(v.ve, 5, [[INF, 0.2]]), v.ve);
-        if (v.ve > 10) out.alerts.push('Verdes superan la tolerancia de recibo (10%).');
-        if (v.ne > 1) out.alerts.push('Granos negros superan la tolerancia (1%): descuento a convenir.');
       },
     },
     {
@@ -202,7 +209,7 @@ details{font-size:13px;color:var(--ink2)}summary{cursor:pointer;padding:6px 0}
       fields: [
         { k: 'mg', l: 'Materia grasa (s.s.s.l.)', u: '%' },
         { k: 'ac', l: 'Acidez de la materia grasa', u: '%' },
-        { k: 'me', l: 'Materias extrañas', u: '%' },
+        { k: 'me', l: 'Materias extrañas', u: '%', tr: 3 },
         { k: 'ch', l: 'Chamico', u: 'sem/100 g' },
       ],
       calc(v, out, d) {
@@ -218,33 +225,23 @@ details{font-size:13px;color:var(--ink2)}summary{cursor:pointer;padding:6px 0}
       id: 'cebc', n: 'Cebada cervecera', norma: 'Norma V · Anexo A · Res. SENASA 27/13',
       hum: { base: 12, tol: 12.5, hf: 12, m: 0.2 },
       fields: [
-        { k: 'ge', l: 'Capacidad germinativa', u: '%' },
-        { k: 'me', l: 'Materias extrañas', u: '%' },
-        { k: 'da', l: 'Granos dañados', u: '%' },
-        { k: 'qb', l: 'Quebrados y/o pelados', u: '%' },
-        { k: 'ca', l: 'Calibre s/ zaranda 2,5 mm', u: '%' },
-        { k: 'bz', l: 'Bajo zaranda 2,2 mm', u: '%' },
-        { k: 'cb', l: 'Carbón', u: '%' },
-        { k: 'pi', l: 'Granos picados', u: '%' },
-        { k: 'pr', l: 'Proteína (s.s.s.)', u: '%' },
+        { k: 'ge', l: 'Capacidad germinativa', u: '%', trMin: 95 },
+        { k: 'me', l: 'Materias extrañas', u: '%', tr: 1 },
+        { k: 'da', l: 'Granos dañados', u: '%', tr: 1.5 },
+        { k: 'qb', l: 'Quebrados y/o pelados', u: '%', tr: 4 },
+        { k: 'ca', l: 'Calibre s/ zaranda 2,5 mm', u: '%', trMin: 80 },
+        { k: 'bz', l: 'Bajo zaranda 2,2 mm', u: '%', tr: 4 },
+        { k: 'cb', l: 'Carbón', u: '%', tr: 0.2 },
+        { k: 'pi', l: 'Granos picados', u: '%', tr: 0.5 },
+        { k: 'pr', l: 'Proteína (s.s.s.)', u: '%', trMin: 9.5, tr: 13 },
       ],
       calc(v, out) {
         line(out, 'Germinación (base 98%)', -below(v.ge, 98, [[-INF, 0.5]]), v.ge);
-        if (v.ge < 95) out.alerts.push('Germinación menor a la tolerancia de recibo (95%).');
         line(out, 'Materias extrañas (base 0,5%)', -above(v.me, 0.5, [[INF, 1]]), v.me);
-        if (v.me > 1) out.alerts.push('Materias extrañas superan la tolerancia de recibo (1%).');
         if (v.da != null) line(out, 'Dañados (base 0,5%)', v.da < 0.5 ? (0.5 - v.da) : -above(v.da, 0.5, [[INF, 0.5]]), v.da);
-        if (v.da > 1.5) out.alerts.push('Dañados superan la tolerancia de recibo (1,5%).');
         if (v.qb != null) line(out, 'Quebrados/pelados (base 1,5%)', v.qb < 1.5 ? (1.5 - v.qb) : -above(v.qb, 1.5, [[INF, 0.5]]), v.qb);
-        if (v.qb > 4) out.alerts.push('Quebrados/pelados superan la tolerancia de recibo (4%).');
         line(out, 'Calibre (base 85%)', -below(v.ca, 85, [[-INF, 0.5]]), v.ca);
-        if (v.ca < 80) out.alerts.push('Calibre menor a la tolerancia de recibo (80%).');
-        if (v.bz > 4) out.alerts.push('Bajo zaranda 2,2 mm supera la tolerancia (4%).');
-        if (v.cb > 0.2) out.alerts.push('Carbón supera la tolerancia (0,2%).');
-        if (v.pi > 0.5) out.alerts.push('Picados superan la tolerancia (0,5%).');
-        if (v.pr != null && (v.pr < 9.5 || v.pr > 13)) out.alerts.push('Proteína fuera del rango de recibo (9,5% a 13%).');
         if (v.h != null && v.h < 12) line(out, 'Humedad bajo base 12%', (12 - v.h) * 1.2, v.h);
-        if (v.h > 12.5) out.alerts.push('Humedad supera la tolerancia de recibo (12,5%).');
       },
     },
     {
@@ -252,8 +249,8 @@ details{font-size:13px;color:var(--ink2)}summary{cursor:pointer;padding:6px 0}
       hum: { base: 8, tol: 10, hf: 8, m: 0.25 },
       fields: [
         { k: 'mg', l: 'Materia grasa (s.s.s.l.)', u: '%' },
-        { k: 'ac', l: 'Acidez de la materia grasa', u: '%' },
-        { k: 'ce', l: 'Cuerpos extraños', u: '%' },
+        { k: 'ac', l: 'Acidez de la materia grasa', u: '%', tr: d => ((d || new Date()).getMonth() + 1 >= 6 ? 2 : 1.5) },
+        { k: 'ce', l: 'Cuerpos extraños', u: '%', tr: 6 },
       ],
       calc(v, out, d) {
         if (v.mg != null && v.mg !== 40) line(out, 'Materia grasa (base 40%)', (v.mg - 40) * 1, v.mg);
@@ -261,7 +258,6 @@ details{font-size:13px;color:var(--ink2)}summary{cursor:pointer;padding:6px 0}
         const base = m >= 6 ? 1.5 : 1.0;
         line(out, 'Acidez (base ' + fmt(base, 1) + '%)', -above(v.ac, base, [[INF, 2.5]]), v.ac);
         line(out, 'Cuerpos extraños', -above(v.ce, 0, [[INF, 1]]), v.ce);
-        if (v.ce > 6) out.alerts.push('Cuerpos extraños superan la tolerancia de recibo (6%).');
       },
     },
     {
@@ -269,10 +265,10 @@ details{font-size:13px;color:var(--ink2)}summary{cursor:pointer;padding:6px 0}
       hum: { base: 8.5, tol: 8.5, hf: 8.5, m: 0.25 },
       fields: [
         { k: 'mg', l: 'Materia grasa (s.s.s.l.)', u: '%' },
-        { k: 'ac', l: 'Acidez de la materia grasa', u: '%' },
-        { k: 'ce', l: 'Cuerpos extraños', u: '%' },
-        { k: 'er', l: 'Ácido erúcico', u: '%' },
-        { k: 'gl', l: 'Glucosinolatos', u: 'µmol/g' },
+        { k: 'ac', l: 'Acidez de la materia grasa', u: '%', tr: 1.5 },
+        { k: 'ce', l: 'Cuerpos extraños', u: '%', tr: 5 },
+        { k: 'er', l: 'Ácido erúcico', u: '%', tr: 2 },
+        { k: 'gl', l: 'Glucosinolatos', u: 'µmol/g', tr: 20 },
       ],
       calc(v, out) {
         if (v.mg != null && v.mg !== 43) line(out, 'Materia grasa (base 43%)', (v.mg - 43) * 1, v.mg);
@@ -290,6 +286,28 @@ details{font-size:13px;color:var(--ink2)}summary{cursor:pointer;padding:6px 0}
   function line(out, l, pct, v) {
     if (v == null) return;
     out.lines.push({ l, pct: r1(pct) });
+  }
+
+  // Tolerancia de recibo de un rubro: { max, min }. En los cultivos por grado es el límite del grado 3.
+  function tolOf(r, d, grado) {
+    if (grado) return r.min ? { min: r.lim[2] } : { max: r.lim[2] };
+    const t = {};
+    if (r.tr != null) t.max = typeof r.tr === 'function' ? r.tr(d) : r.tr;
+    if (r.trMin != null) t.min = r.trMin;
+    return (t.max != null || t.min != null) ? t : null;
+  }
+  // Rubros fuera de la tolerancia de recibo (lo que define si va de rechazo)
+  function checkTol(crop, v, hum, d) {
+    const fuera = [];
+    const test = (r, t) => {
+      const x = v[r.k]; if (x == null || !t) return;
+      if (t.max != null && x > t.max) fuera.push({ k: r.k, l: r.l, u: r.u, v: x, tol: t.max, dir: 'max' });
+      else if (t.min != null && x < t.min) fuera.push({ k: r.k, l: r.l, u: r.u, v: x, tol: t.min, dir: 'min' });
+    };
+    if (crop.grados) crop.grados.rub.forEach(r => test(r, tolOf(r, d, true)));
+    (crop.fields || []).concat(crop.extra || []).forEach(r => test(r, tolOf(r, d, false)));
+    if (hum.tol > hum.base) test({ k: 'h', l: 'Humedad', u: '%' }, { max: hum.tol });
+    return fuera;
   }
 
   // ---------- Cálculo principal ----------
@@ -334,13 +352,14 @@ details{font-size:13px;color:var(--ink2)}summary{cursor:pointer;padding:6px 0}
     if (v.ot) out.lines.push({ l: 'Otros (arbitraje)', pct: -Math.abs(v.ot) });
 
     const mer = merma(v.h, hum);
-    if (v.h != null && crop.id !== 'cebc' && v.h > hum.tol && hum.tol > hum.base) out.alerts.push('Humedad sobre la tolerancia de recibo (' + fmt(hum.tol, 1) + '%).');
+    out.fuera = checkTol(crop, v, hum, opts.date);
+    out.rechazo = out.fuera.length > 0;
     out.merma = mer;
     out.total = r1(out.lines.reduce((s, x) => s + x.pct, 0));
     return out;
   }
 
-  G.QE = { CROPS, compute, above, below, merma, fmt };
+  G.QE = { CROPS, compute, above, below, merma, fmt, tolOf };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -356,19 +375,21 @@ const sg=x=>(x>0?'+':x<0?'−':'')+fmt(Math.abs(x),2)+'%';
 function chips(){ $('chips').innerHTML=CROPS.map(c=>`<button class="chip${c.id===S.crop?' on':''}" role="tab" aria-selected="${c.id===S.crop}" data-id="${c.id}">${c.n}</button>`).join('');
   $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.crop=b.dataset.id;save();chips();form();calc()}); }
 
-function field(k,l,u){const v=(S.vals[S.crop]||{})[k];return `<div class="f"><label for="i_${k}">${l}<span class="u">${u}</span></label><input id="i_${k}" data-k="${k}" inputmode="decimal" autocomplete="off" placeholder="—" value="${v??''}"></div>`}
+function field(k,l,u){const v=(S.vals[S.crop]||{})[k];return `<div class="f" id="f_${k}"><label for="i_${k}">${l}<span class="u">${u}</span></label><input id="i_${k}" data-k="${k}" inputmode="decimal" autocomplete="off" placeholder="—" value="${v??''}"><div class="tw" id="w_${k}"></div></div>`}
+const fn=x=>fmt(x,Number.isInteger(x)?0:Number.isInteger(x*10)?1:2);
+function tolTxt(t){if(!t)return '';const a=[];if(t.min!=null)a.push('mín. '+fn(t.min));if(t.max!=null)a.push('máx. '+fn(t.max));return ' · tol. recibo '+a.join(' / ')}
 
 function form(){
   const c=crop();let h=`<p class="norma">${c.norma}</p>`;
   if(c.grados){
     const ct=S.contrato[c.id]||c.grados.contrato;
     h+=`<div class="sec">Contrato</div><div class="seg" id="seg"><button data-v="grado" class="${ct==='grado'?'on':''}">Por grado (base G2)</button><button data-v="camara" class="${ct==='camara'?'on':''}">Condición Cámara</button></div>`;
-    h+=`<div class="sec">Rubros que dan grado</div>`+c.grados.rub.map(r=>field(r.k,r.l,r.u+' · G1/G2/G3: '+r.lim.map(x=>fmt(x,x%1?1:0)).join(' / '))).join('');
-    if(c.extra) h+=`<div class="sec">Otros</div>`+c.extra.map(r=>field(r.k,r.l,r.u)).join('');
+    h+=`<div class="sec">Rubros que dan grado</div>`+c.grados.rub.map(r=>field(r.k,r.l,r.u+' · G1/G2/G3: '+r.lim.map(x=>fmt(x,x%1?1:0)).join(' / ')+tolTxt(QE.tolOf(r,null,true)))).join('');
+    if(c.extra) h+=`<div class="sec">Otros</div>`+c.extra.map(r=>field(r.k,r.l,r.u+tolTxt(QE.tolOf(r,null,false)))).join('');
   } else {
-    h+=`<div class="sec">Rubros</div>`+c.fields.map(r=>field(r.k,r.l,r.u)).join('');
+    h+=`<div class="sec">Rubros</div>`+c.fields.map(r=>field(r.k,r.l,r.u+tolTxt(QE.tolOf(r,null,false)))).join('');
   }
-  h+=`<div class="sec">Humedad y otros</div>`+field('h','Humedad',`% · base ${fmt(c.hum.base,1)}`)+field('ot','Otros descuentos (arbitraje)','% · olores, revolcado, etc.');
+  h+=`<div class="sec">Humedad y otros</div>`+field('h','Humedad',`% · base ${fmt(c.hum.base,1)}`+(c.hum.tol>c.hum.base?tolTxt({max:c.hum.tol}):' · por encima, merma y secada'))+field('ot','Otros descuentos (arbitraje)','% · olores, revolcado, etc.');
   h+=`<div class="sec">Para pasar a plata y kilos (opcional)</div>`+field('pz','Precio','u$s/t')+field('kg','Kilos entregados','kg');
   h+=`<div class="btns"><button class="btn" id="clr">Limpiar</button></div>`;
   h+=`<details><summary>Ajustes de merma por humedad</summary><p>Merma = (Hi − Hf) × 100 / (100 − Hf) + manipuleo. Cambialos si tu acopio usa otra tabla.</p>${field('hf','Humedad final (Hf)','%')}${field('mm','Manipuleo','%')}</details>`;
@@ -386,8 +407,15 @@ function calc(){
   const hum={};if(v.hf!=null)hum.hf=v.hf;if(v.mm!=null)hum.m=v.mm;
   const r=compute(c,v,{contrato:S.contrato[c.id],hum});
   S.pre={pz:raw.pz||S.pre.pz,kg:raw.kg||S.pre.kg};save();
-  let badge='';
-  if(r.grado){const cls=r.grado===4?'out':r.grado===3?'g3':'';badge=`<span class="badge ${cls}">${r.grado===4?'Fuera de estándar':'Grado '+r.grado}${r.det?' · lo determina '+r.det.l.toLowerCase():''}</span>`}
+  document.querySelectorAll('#form .f.over').forEach(e=>e.classList.remove('over'));
+  r.fuera.forEach(x=>{const f=$('f_'+x.k),w=$('w_'+x.k);if(f){f.classList.add('over');w.textContent=(x.dir==='max'?'Supera':'Por debajo de')+' la tolerancia de recibo ('+(x.dir==='max'?'máx. ':'mín. ')+fn(x.tol)+(x.u==='%'?'%':' '+x.u)+')'}});
+  const cargado=Object.keys(v).some(k=>!['pz','kg','hf','mm','ot'].includes(k));
+  let ver='';
+  if(r.rechazo)ver=`<div class="ver no"><strong>DE RECHAZO</strong><span>Fuera de la tolerancia de recibo en ${r.fuera.length===1?'1 rubro':r.fuera.length+' rubros'}. El comprador no está obligado a recibirla; si la acepta, el descuento es a convenir.</span><ul>${r.fuera.map(x=>`<li>${x.l}: ${fn(x.v)} (tol. ${x.dir==='max'?'máx.':'mín.'} ${fn(x.tol)})</li>`).join('')}</ul></div>`;
+  else if(cargado)ver=`<div class="ver"><strong>DE RECIBO</strong><span>Dentro de la tolerancia de recibo en todos los rubros cargados.</span></div>`;
+  $('bar').classList.toggle('no',r.rechazo);$('bv').textContent=r.rechazo?'DE RECHAZO · ajuste':cargado?'De recibo · ajuste':'Ajuste sobre precio';
+  let badge=ver;
+  if(r.grado){const cls=r.grado===4?'out':r.grado===3?'g3':'';badge+=`<span class="badge ${cls}">${r.grado===4?'Fuera de estándar':'Grado '+r.grado}${r.det?' · lo determina '+r.det.l.toLowerCase():''}</span>`}
   let h=badge+`<div class="hero"><div><div class="sub">Ajuste sobre precio</div><div class="big ${r.total>0?'pos':r.total<0?'neg':''}">${sg(r.total)}</div></div><div style="text-align:right"><div class="sub">Merma por humedad</div><div style="font-size:22px;font-weight:600">${r.merma?'−'+fmt(r.merma,2)+'% kg':'—'}</div></div></div>`;
   h+='<div style="margin-top:10px">'+(r.lines.length?r.lines.map(l=>`<div class="ln"><span>${l.l}${l.est?' *':''}</span><b class="${l.pct>0?'pos':l.pct<0?'neg':''}">${sg(l.pct)}</b></div>`).join(''):'<div class="empty">Cargá los valores del análisis. Si dejás un campo vacío, no se tiene en cuenta.</div>')+'</div>';
   if(v.kg||v.pz){
@@ -411,6 +439,7 @@ function calc(){
 
 function share(c,v,r){
   let t=`${c.n} · ${c.norma}\n`;
+  t+=r.rechazo?'DE RECHAZO: '+r.fuera.map(x=>`${x.l} ${fn(x.v)} (tol. ${fn(x.tol)})`).join('; ')+'\n':'De recibo\n';
   if(r.grado)t+=(r.grado===4?'Fuera de estándar':'Grado '+r.grado)+(r.det?' (lo determina '+r.det.l.toLowerCase()+')':'')+'\n';
   r.lines.forEach(l=>t+=`${l.l}: ${sg(l.pct)}\n`);
   t+=`Ajuste total sobre precio: ${sg(r.total)}\n`;if(r.merma)t+=`Merma por humedad: −${fmt(r.merma,2)}% kg\n`;
